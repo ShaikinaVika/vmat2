@@ -1,6 +1,7 @@
 package org.example.inputTypes;
 
 import org.example.algorithm.SimpleIteration;
+import org.example.exceptions.UserNotContinueException;
 import org.example.model.Matrix;
 
 import java.util.Scanner;
@@ -17,12 +18,13 @@ public class ConsoleInput implements IInput {
 
     @Override
     public void execute() {
-        matrix = createMatrixFromKeyBoard();
-
-        SimpleIteration.compute(matrix, getEpsInit());
+        try {
+            createMatrixFromKeyBoard();
+            SimpleIteration.compute(matrix, getEpsInit());
+        } catch (UserNotContinueException ignored) {}
     }
 
-    public Matrix createMatrixFromKeyBoard(){
+    public void createMatrixFromKeyBoard() throws UserNotContinueException {
         try {
             int size = getSizeInit();
 
@@ -34,25 +36,24 @@ public class ConsoleInput implements IInput {
                 arr[i] = buffer.trim().split(" ");
             }
 
-            double [][] matrix = new double[size][size+1];
+            double [][] matrix1 = new double[size][size+1];
             for (int i = 0; i < size; i++){
                 for (int j = 0; j < size+1; j++) {
-                    matrix[i][j] = Double.parseDouble(arr[i][j].trim().replace(',', '.'));
+                    matrix1[i][j] = Double.parseDouble(arr[i][j].trim().replace(',', '.'));
                 }
             }
-            return new Matrix(matrix);
+            matrix = new Matrix(matrix1);
 
         } catch (ArrayIndexOutOfBoundsException e) {
             System.out.println("Введенные строки не соответствуют размерности");
-            execute();
+            createMatrixFromKeyBoard();
         } catch (NumberFormatException e) {
             System.out.println("Проверьте, что введенные данные не повреждены (не содержат буквы и специальные символы, кроме . и ,)");
-            execute();
+            createMatrixFromKeyBoard();
         }
-        return new Matrix(new double[0][0]);
     }
 
-    public int getSizeInit() {
+    public int getSizeInit() throws UserNotContinueException {
         int size = 0;
         try {
             System.out.println("Введите размерность:");
@@ -62,42 +63,28 @@ public class ConsoleInput implements IInput {
                 throw new Exception();
             }
         } catch (Exception e) {
-            System.out.println("Введена неверная размерность");
-            System.out.println("Попробовать снова? (y/n):");
-            String answer;
-            answer = scanner.nextLine();
-            while (!(answer.equals("y") || answer.equals("n"))) {
-                System.out.println("Введите y для новой попытки или n для завершения программы:");
-                answer = scanner.nextLine();
-            }
-            if (answer.equals("y")) {
+            boolean flag = WillContinue.execute("Введена неверная размерность");
+            if (flag) {
                 size = getSizeInit();
-            } else if (answer.equals("n")) {
-                System.exit(0);
+            } else {
+                throw new UserNotContinueException();
             }
         }
         return size;
     }
 
-    public double getEpsInit() {
+    public double getEpsInit() throws UserNotContinueException {
         double eps = 0;
         try {
             System.out.println("Введите точность:");
             String buffer = scanner.nextLine().replace(',', '.');
             eps = Double.parseDouble(buffer);
         } catch (Exception e) {
-            System.out.println("Введена неверная точность");
-            System.out.println("Попробовать снова? (y/n):");
-            String answer;
-            answer = scanner.nextLine();
-            while (!(answer.equals("y") || answer.equals("n"))) {
-                System.out.println("Введите y для новой попытки или n для завершения программы:");
-                answer = scanner.nextLine();
-            }
-            if (answer.equals("y")) {
+            boolean flag = WillContinue.execute("Введена неверная точность");
+            if (flag) {
                 eps = getEpsInit();
-            } else if (answer.equals("n")) {
-                System.exit(0);
+            } else {
+                throw new UserNotContinueException();
             }
         }
         return eps;

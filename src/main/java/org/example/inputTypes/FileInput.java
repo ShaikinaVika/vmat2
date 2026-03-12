@@ -1,6 +1,8 @@
 package org.example.inputTypes;
 
 import org.example.algorithm.SimpleIteration;
+import org.example.exceptions.UserNotContinueException;
+import org.example.exceptions.WrongSizeException;
 import org.example.model.Matrix;
 
 import java.io.BufferedReader;
@@ -22,55 +24,51 @@ public class FileInput implements IInput {
 
     @Override
     public void execute() {
-        System.out.println("Введите имя файла:");
-        path = scanner.nextLine();
-        matrix = readMatrixFromFile(path);
-        SimpleIteration.compute(matrix, epsilone);
+        try {
+            readFileName();
+            SimpleIteration.compute(matrix, epsilone);
+        } catch (UserNotContinueException ignored) {}
     }
 
-    public Matrix readMatrixFromFile(String fileName) {
+    public void readMatrixFromFile(String fileName) throws UserNotContinueException {
         try(var file = new BufferedReader(new FileReader(fileName))) {
             String[] input_const = file.readLine().trim().split(" ");
 
             int size = Integer.parseInt(input_const[0].trim().replace(',', '.'));
             epsilone = Double.parseDouble(input_const[1].trim().replace(',', '.'));
 
-            double [][] matrix = new double[size][size + 1];
+            double [][] matrix1 = new double[size][size + 1];
             for (int i = 0; i < size; i++) {
                 String[] row = file.readLine().trim().split(" ");
-                if (row.length > size + 1) throw new ArrayIndexOutOfBoundsException();
+                if (row.length > size + 1) throw new WrongSizeException();
 
                 for (int j = 0; j < size + 1; j++) {
-                    matrix[i][j] = Double.parseDouble(row[j].trim().replace(',', '.'));
+                    matrix1[i][j] = Double.parseDouble(row[j].trim().replace(',', '.'));
                 }
             }
-            return new Matrix(matrix);
+            matrix = new Matrix(matrix1);
 
         } catch (IOException e) {
-            System.out.println("Ошибка ввода");
-            System.out.println(e.getMessage());
-            System.out.println("Попробовать снова? (y/n):");
-            String answer;
-            answer = scanner.nextLine();
-            while (!(answer.equals("y") || answer.equals("n"))) {
-                System.out.println("Введите y для новой попытки или n для завершения программы:");
-                answer = scanner.nextLine();
+            boolean flag = WillContinue.execute("Ошибка ввода\n" + e.getMessage());
+            if (flag) {
+                readFileName();
+            } else {
+                throw new UserNotContinueException();
             }
-            if (answer.equals("y")) {
-                execute();
-                System.exit(0);
-            } else if (answer.equals("n")) {
-                System.exit(0);
-            }
-        } catch (ArrayIndexOutOfBoundsException e) {
+        } catch (WrongSizeException e) {
             System.out.println("Проверьте, что данные в файле соответствуют шаблону: ");
             System.out.println("Размерность Точность ");
             System.out.println("*Строки матрицы*");
-            execute();
+            readFileName();
         } catch (NumberFormatException e) {
             System.out.println("Проверьте, что данные в файле не повреждены (не содержат буквы и специальные символы, кроме . и ,)");
-            execute();
+            readFileName();
         }
-        return new Matrix(new double[0][0]);
+    }
+
+    public void readFileName() throws UserNotContinueException {
+        System.out.println("Введите имя файла:");
+        path = scanner.nextLine();
+        readMatrixFromFile(path);
     }
 }

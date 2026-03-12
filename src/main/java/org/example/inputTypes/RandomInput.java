@@ -1,6 +1,7 @@
 package org.example.inputTypes;
 
 import org.example.algorithm.SimpleIteration;
+import org.example.exceptions.UserNotContinueException;
 import org.example.model.Matrix;
 
 import java.util.Scanner;
@@ -16,10 +17,12 @@ public class RandomInput implements IInput {
 
     @Override
     public void execute() {
-        int size = getSizeInit();
-        double eps = getEpsInit();
-        matrix = createRandomMatrix(size);
-        SimpleIteration.compute(matrix, eps);
+        try {
+            int size = getSizeInit();
+            double eps = getEpsInit();
+            matrix = createRandomMatrix(size);
+            SimpleIteration.compute(matrix, eps);
+        } catch (UserNotContinueException ignored) {}
     }
 
     public Matrix createRandomMatrix(int size) {
@@ -35,7 +38,7 @@ public class RandomInput implements IInput {
         return new Matrix(matrix);
     }
 
-    public int getSizeInit() {
+    public int getSizeInit() throws UserNotContinueException {
         int size = 0;
         try {
             System.out.println("Введите размерность:");
@@ -45,42 +48,28 @@ public class RandomInput implements IInput {
                 throw new Exception();
             }
         } catch (Exception e) {
-            System.out.println("Введена неверная размерность");
-            System.out.println("Попробовать снова? (y/n):");
-            String answer;
-            answer = scanner.nextLine();
-            while (!(answer.equals("y") || answer.equals("n"))) {
-                System.out.println("Введите y для новой попытки или n для завершения программы:");
-                answer = scanner.nextLine();
-            }
-            if (answer.equals("y")) {
+            boolean flag = WillContinue.execute("Введена неверная размерность");
+            if (flag) {
                 size = getSizeInit();
-            } else if (answer.equals("n")) {
-                System.exit(0);
+            } else {
+                throw new UserNotContinueException();
             }
         }
         return size;
     }
 
-    public double getEpsInit() {
+    public double getEpsInit() throws UserNotContinueException {
         double eps = 0;
         try {
             System.out.println("Введите точность:");
             String buffer = scanner.nextLine();
             eps = Double.parseDouble(buffer);
         } catch (Exception e) {
-            System.out.println("Введена неверная точность");
-            System.out.println("Попробовать снова? (y/n):");
-            String answer;
-            answer = scanner.nextLine();
-            while (!(answer.equals("y") || answer.equals("n"))) {
-                System.out.println("Введите y для новой попытки или n для завершения программы:");
-                answer = scanner.nextLine();
-            }
-            if (answer.equals("y")) {
+            boolean flag = WillContinue.execute("Введена неверная точность");
+            if (flag) {
                 eps = getEpsInit();
-            } else if (answer.equals("n")) {
-                System.exit(0);
+            } else {
+                throw new UserNotContinueException();
             }
         }
         return eps;
