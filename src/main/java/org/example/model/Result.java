@@ -1,6 +1,5 @@
 package org.example.model;
 
-// Класс для хранения результата
 public class Result {
     public double root;
     public double functionValue;

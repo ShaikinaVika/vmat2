@@ -3,7 +3,6 @@ package org.example.model;
 
 import java.util.List;
 
-// Класс для хранения результата решения системы
 public class SystemResult {
     public double x1;
     public double x2;
@@ -12,7 +11,7 @@ public class SystemResult {
     public int iterations;
     public boolean success;
     public String message;
-    public List<double[]> errors; // Вектор погрешностей на каждой итерации
+    public List<double[]> errors;
 
     public SystemResult(double x1, double x2, double f1, double f2, int iterations,
                         boolean success, String message, List<double[]> errors) {

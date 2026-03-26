@@ -1,11 +1,10 @@
 package org.example.algorithm;
 
-
 import org.example.model.Equation;
 import org.example.model.Result;
 
-// Метод простой итерации
 public class SimpleIterationMethod extends MethodsOfSolving {
+
     public SimpleIterationMethod(double epsilon) {
         super(epsilon);
     }
@@ -18,26 +17,28 @@ public class SimpleIterationMethod extends MethodsOfSolving {
         }
 
         double lambda = calculateLambda(eq, a, b);
-        double x0 = selectInitialApproximation(eq, a, b);;
+        double x0 = (a + b) / 2;
         int iterations = 0;
 
         while (iterations < maxIterations) {
+
+            iterations++;
+
             double x1 = x0 - lambda * eq.f(x0);
 
-            if (checkConvergence(x1, x0) || Math.abs(eq.f(x1)) < epsilon) {
-                return new Result(x1, eq.f(x1), iterations + 1, true,
+            if (checkConvergence(x1, x0)) {
+                return new Result(x1, eq.f(x1), iterations, true,
                         String.format("λ = %.4f", lambda));
             }
 
             x0 = x1;
-            iterations++;
         }
 
         return new Result(x0, eq.f(x0), iterations, false,
                 "Достигнуто максимальное количество итераций");
     }
 
-    private double calculateLambda(Equation eq, double a, double b) {// Оценка производной на интервале
+    private double calculateLambda(Equation eq, double a, double b) {
         double dfMax = 0;
         int steps = 100;
         double step = (b - a) / steps;
@@ -68,10 +69,6 @@ public class SimpleIterationMethod extends MethodsOfSolving {
             }
         }
         return true;
-    }
-
-    private double selectInitialApproximation(Equation eq, double a, double b) {
-        return (a + b) / 2;
     }
 }
 

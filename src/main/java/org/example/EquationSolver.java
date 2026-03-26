@@ -7,14 +7,17 @@ import org.example.algorithm.SimpleIterationMethod;
 import org.example.model.Equation;
 import org.example.model.InteractivePlotter;
 import org.example.model.Result;
+import org.example.utils.Validator;
 
 import javax.swing.*;
 import java.util.*;
 import java.io.*;
 
 public class EquationSolver {
+    private static boolean flag = true;
     private List<Equation> equations;
-    private Scanner scanner = new Scanner(System.in);;
+    private final Scanner scanner = new Scanner(System.in);
+    private final Validator validator = new Validator(scanner);
     private double epsilon;
     private double a, b;
     private MethodsOfSolving method;
@@ -58,7 +61,7 @@ public class EquationSolver {
     }
 
     public void run() {
-        System.out.println("=== Решение нелинейных уравнений ===");
+        System.out.println("Решение нелинейных уравнений");
 
         Equation selectedEquation = selectEquation();
         if (selectedEquation == null) return;
@@ -77,11 +80,11 @@ public class EquationSolver {
 
         SwingUtilities.invokeLater(() -> {
             InteractivePlotter.plotFunction(
-                    "График функции f(x) = x³ - 2x - 5",
+                    selectedEquation.getName(),
                     "x",
                     "y",
                     selectedEquation.getFunc(),
-                    a, b,     // интервал
+                    a, b,
                     result.root
             );
         });
@@ -93,7 +96,7 @@ public class EquationSolver {
         System.out.println("2. Из файла");
         System.out.print("Ваш выбор: ");
 
-        int choice = getIntInput(1, 2);
+        int choice = validator.getIntInput(1, 2);
 
         if (choice == 2) {
             return readFromFile();
@@ -103,7 +106,7 @@ public class EquationSolver {
 
     private boolean readFromFile() {
         System.out.print("Введите имя файла: ");
-        String filename = scanner.nextLine();
+        String filename = "C:\\Users\\79135\\IdeaProjects\\vmat2\\src\\main\\java\\org\\example\\" + scanner.nextLine();
 
         try (BufferedReader reader = new BufferedReader(new FileReader(filename))) {
             String line;
@@ -134,7 +137,7 @@ public class EquationSolver {
         }
 
         System.out.print("Выберите уравнение (1-" + equations.size() + "): ");
-        int choice = getIntInput(1, equations.size());
+        int choice = validator.getIntInput(1, equations.size());
 
         return equations.get(choice - 1);
     }
@@ -146,7 +149,7 @@ public class EquationSolver {
         System.out.println("3. Метод простой итерации");
         System.out.print("Ваш выбор: ");
 
-        int choice = getIntInput(1, 3);
+        int choice = validator.getIntInput(1, 3);
 
         switch (choice) {
             case 1:
@@ -166,13 +169,13 @@ public class EquationSolver {
     private boolean inputIntervalAndEpsilon() {
         System.out.println("\nВведите интервал поиска корня:");
         System.out.print("Начало интервала a: ");
-        a = getDoubleInput(-1000, 1000);
+        a = validator.getDoubleInput(-1000, 1000);
 
         System.out.print("Конец интервала b: ");
-        b = getDoubleInput(a, 1000);
+        b = validator.getDoubleInput(a, 1000);
 
         System.out.print("Введите погрешность вычисления: ");
-        epsilon = getDoubleInput(1e-15, 1.0);
+        epsilon = validator.getDoubleInput(1e-15, 1.0);
 
         return true;
     }
@@ -193,7 +196,7 @@ public class EquationSolver {
     }
 
     private void outputResults(Result result, Equation eq) {
-        System.out.println("\n=== РЕЗУЛЬТАТЫ ===");
+        System.out.println("\nРЕЗУЛЬТАТЫ");
         System.out.println("Уравнение: " + eq.getName());
         System.out.println("Интервал: [" + a + ", " + b + "]");
         System.out.println("Метод: " + method.getClass().getSimpleName());
@@ -201,7 +204,7 @@ public class EquationSolver {
         System.out.println("\n" + result);
 
         System.out.print("\nСохранить результаты в файл? (1 - да, 0 - нет): ");
-        int choice = getIntInput(0, 1);
+        int choice = validator.getIntInput(0, 1);
 
         if (choice == 1) {
             saveResultsToFile(result, eq);
@@ -213,7 +216,7 @@ public class EquationSolver {
         String filename = scanner.nextLine();
 
         try (PrintWriter writer = new PrintWriter(new FileWriter(filename))) {
-            writer.println("=== РЕЗУЛЬТАТЫ РЕШЕНИЯ УРАВНЕНИЯ ===");
+            writer.println("РЕЗУЛЬТАТЫ РЕШЕНИЯ УРАВНЕНИЯ");
             writer.println("Уравнение: " + eq.getName());
             writer.println("Интервал: [" + a + ", " + b + "]");
             writer.println("Метод: " + method.getClass().getSimpleName());
@@ -227,36 +230,10 @@ public class EquationSolver {
         }
     }
 
-    private int getIntInput(int min, int max) {
-        while (true) {
-            try {
-                int value = Integer.parseInt(scanner.nextLine().trim());
-                if (value >= min && value <= max) {
-                    return value;
-                }
-                System.out.print("Введите число от " + min + " до " + max + ": ");
-            } catch (NumberFormatException e) {
-                System.out.print("Некорректный ввод. Повторите: ");
-            }
-        }
-    }
-
-    private double getDoubleInput(double min, double max) {
-        while (true) {
-            try {
-                double value = Double.parseDouble(scanner.nextLine().trim().replace(",", "."));
-                if (value >= min && value <= max) {
-                    return value;
-                }
-                System.out.print("Введите число от " + min + " до " + max + ": ");
-            } catch (NumberFormatException e) {
-                System.out.print("Некорректный ввод. Повторите: ");
-            }
-        }
-    }
-
     public static void main(String[] args) {
         EquationSolver solver = new EquationSolver();
-        solver.run();
+        while (flag) {
+            solver.run();
+        }
     }
 }

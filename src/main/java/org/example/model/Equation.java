@@ -1,13 +1,11 @@
 package org.example.model;
 
-
 import java.util.function.Function;
 
-// Класс для представления уравнения
 public class Equation {
-    private String name;
-    private Function<Double, Double> func;
-    private Function<Double, Double> derivative;
+    private final String name;
+    private final Function<Double, Double> func;
+    private final Function<Double, Double> derivative;
 
     public Equation(String name, Function<Double, Double> func,
                     Function<Double, Double> derivative) {
