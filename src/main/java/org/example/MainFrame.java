@@ -101,22 +101,6 @@ public class MainFrame extends JFrame implements IterationCallback {
         splitPane.setResizeWeight(0.5);
 
         add(splitPane, BorderLayout.CENTER);
-
-        setJMenuBar(createMenuBar());
-    }
-
-    private JMenuBar createMenuBar() {
-        JMenuBar menuBar = new JMenuBar();
-
-        JMenu fileMenu = new JMenu("Файл");
-
-        JMenuItem loadEquationDataItem = new JMenuItem("Загрузить данные для уравнения");
-        loadEquationDataItem.addActionListener(e -> loadEquationFromFile());
-        fileMenu.add(loadEquationDataItem);
-
-        menuBar.add(fileMenu);
-
-        return menuBar;
     }
 
     private JPanel createEquationPanel() {
@@ -207,16 +191,19 @@ public class MainFrame extends JFrame implements IterationCallback {
         JButton plotBtn = new JButton("Построить график");
         JButton saveBtn = new JButton("Сохранить результат");
         JButton clearBtn = new JButton("Очистить таблицу");
+        JButton fileBtn = new JButton("Загрузка из файла");
 
         solveBtn.addActionListener(e -> solveEquation());
         plotBtn.addActionListener(e -> plotEquation());
         saveBtn.addActionListener(e -> saveEquationResult());
         clearBtn.addActionListener(e -> tableModel.setRowCount(0));
+        fileBtn.addActionListener(e -> loadEquationFromFile());
 
         buttonPanel.add(solveBtn);
         buttonPanel.add(plotBtn);
         buttonPanel.add(saveBtn);
         buttonPanel.add(clearBtn);
+        buttonPanel.add(fileBtn);
         return buttonPanel;
     }
 
@@ -352,7 +339,7 @@ public class MainFrame extends JFrame implements IterationCallback {
 
                 while ((line = reader.readLine()) != null) {
                     line = line.trim();
-                    if (line.isEmpty() || line.startsWith("#") || line.startsWith("//")) {
+                    if (line.isEmpty()) {
                         continue;
                     }
 
