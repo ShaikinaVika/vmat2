@@ -23,7 +23,6 @@ import java.util.*;
 import java.util.List;
 
 public class MainFrame extends JFrame implements IterationCallback {
-    private JTabbedPane tabbedPane;
     private JTable systemIterationsTable;
     private DefaultTableModel systemTableModel;
     private JTextArea outputArea;
@@ -89,7 +88,7 @@ public class MainFrame extends JFrame implements IterationCallback {
     private void initComponents() {
         setLayout(new BorderLayout());
 
-        tabbedPane = new JTabbedPane();
+        JTabbedPane tabbedPane = new JTabbedPane();
         tabbedPane.addTab("Уравнения", createEquationPanel());
         tabbedPane.addTab("Системы уравнений", createSystemPanel());
 
@@ -143,21 +142,7 @@ public class MainFrame extends JFrame implements IterationCallback {
         methodCombo = new JComboBox<>(new String[]{"Метод хорд", "Метод Ньютона", "Метод простой итерации"});
         topPanel.add(methodCombo, gbc);
 
-        JPanel buttonPanel = new JPanel(new FlowLayout());
-        JButton solveBtn = new JButton("Решить");
-        JButton plotBtn = new JButton("Построить график");
-        JButton saveBtn = new JButton("Сохранить результат");
-        JButton clearBtn = new JButton("Очистить таблицу");
-
-        solveBtn.addActionListener(e -> solveEquation());
-        plotBtn.addActionListener(e -> plotEquation());
-        saveBtn.addActionListener(e -> saveEquationResult());
-        clearBtn.addActionListener(e -> tableModel.setRowCount(0));
-
-        buttonPanel.add(solveBtn);
-        buttonPanel.add(plotBtn);
-        buttonPanel.add(saveBtn);
-        buttonPanel.add(clearBtn);
+        JPanel buttonPanel = getjPanel();
 
         gbc.gridx = 0; gbc.gridy = 5;
         gbc.gridwidth = 2;
@@ -199,6 +184,25 @@ public class MainFrame extends JFrame implements IterationCallback {
         return panel;
     }
 
+    private JPanel getjPanel() {
+        JPanel buttonPanel = new JPanel(new FlowLayout());
+        JButton solveBtn = new JButton("Решить");
+        JButton plotBtn = new JButton("Построить график");
+        JButton saveBtn = new JButton("Сохранить результат");
+        JButton clearBtn = new JButton("Очистить таблицу");
+
+        solveBtn.addActionListener(e -> solveEquation());
+        plotBtn.addActionListener(e -> plotEquation());
+        saveBtn.addActionListener(e -> saveEquationResult());
+        clearBtn.addActionListener(e -> tableModel.setRowCount(0));
+
+        buttonPanel.add(solveBtn);
+        buttonPanel.add(plotBtn);
+        buttonPanel.add(saveBtn);
+        buttonPanel.add(clearBtn);
+        return buttonPanel;
+    }
+
     private JPanel createSystemPanel() {
         JPanel panel = new JPanel(new BorderLayout(10, 10));
         panel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
@@ -233,21 +237,7 @@ public class MainFrame extends JFrame implements IterationCallback {
         sysEpsilonField = new JTextField("1e-7", 10);
         topPanel.add(sysEpsilonField, gbc);
 
-        JPanel buttonPanel = new JPanel(new FlowLayout());
-        JButton solveBtn = new JButton("Решить систему");
-        JButton plotBtn = new JButton("Построить график");
-        JButton saveBtn = new JButton("Сохранить результат");
-        JButton clearBtn = new JButton("Очистить таблицу");
-
-        solveBtn.addActionListener(e -> solveSystem());
-        plotBtn.addActionListener(e -> plotSystem());
-        saveBtn.addActionListener(e -> saveSystemResult());
-        clearBtn.addActionListener(e -> systemTableModel.setRowCount(0));
-
-        buttonPanel.add(solveBtn);
-        buttonPanel.add(plotBtn);
-        buttonPanel.add(saveBtn);
-        buttonPanel.add(clearBtn);
+        JPanel buttonPanel = getPanel();
 
         gbc.gridx = 0; gbc.gridy = 4;
         gbc.gridwidth = 2;
@@ -290,6 +280,25 @@ public class MainFrame extends JFrame implements IterationCallback {
         panel.add(scrollPane, BorderLayout.CENTER);
 
         return panel;
+    }
+
+    private JPanel getPanel() {
+        JPanel buttonPanel = new JPanel(new FlowLayout());
+        JButton solveBtn = new JButton("Решить систему");
+        JButton plotBtn = new JButton("Построить график");
+        JButton saveBtn = new JButton("Сохранить результат");
+        JButton clearBtn = new JButton("Очистить таблицу");
+
+        solveBtn.addActionListener(e -> solveSystem());
+        plotBtn.addActionListener(e -> plotSystem());
+        saveBtn.addActionListener(e -> saveSystemResult());
+        clearBtn.addActionListener(e -> systemTableModel.setRowCount(0));
+
+        buttonPanel.add(solveBtn);
+        buttonPanel.add(plotBtn);
+        buttonPanel.add(saveBtn);
+        buttonPanel.add(clearBtn);
+        return buttonPanel;
     }
 
     private JPanel createOutputPanel() {
@@ -389,30 +398,7 @@ public class MainFrame extends JFrame implements IterationCallback {
             double x2 = Double.parseDouble(x2Field.getText().trim());
             double epsilon = Double.parseDouble(sysEpsilonField.getText().trim());
 
-            NewtonSystemMethod method = new NewtonSystemMethod(epsilon);
-
-            method.setCallback((iteration, x1_val, x2_val, f1_val, f2_val, error1, error2) -> {
-                SwingUtilities.invokeLater(() -> {
-                    DecimalFormat df = new DecimalFormat("0.##########");
-                    DecimalFormat ef = new DecimalFormat("0.######E0");
-
-                    systemTableModel.addRow(new Object[]{
-                            iteration,
-                            df.format(x1_val),
-                            df.format(x2_val),
-                            df.format(f1_val),
-                            df.format(f2_val),
-                            ef.format(error1),
-                            ef.format(error2)
-                    });
-
-                    int lastRow = systemTableModel.getRowCount() - 1;
-                    if (lastRow >= 0) {
-                        systemIterationsTable.scrollRectToVisible(
-                                systemIterationsTable.getCellRect(lastRow, 0, true));
-                    }
-                });
-            });
+            NewtonSystemMethod method = getNewtonSystemMethod(epsilon);
 
             SystemResult result = method.solve(system, x1, x2);
 
@@ -445,6 +431,34 @@ public class MainFrame extends JFrame implements IterationCallback {
         }
     }
 
+    private NewtonSystemMethod getNewtonSystemMethod(double epsilon) {
+        NewtonSystemMethod method = new NewtonSystemMethod(epsilon);
+
+        method.setCallback((iteration, x1_val, x2_val, f1_val, f2_val, error1, error2) -> {
+            SwingUtilities.invokeLater(() -> {
+                DecimalFormat df = new DecimalFormat("0.##########");
+                DecimalFormat ef = new DecimalFormat("0.######E0");
+
+                systemTableModel.addRow(new Object[]{
+                        iteration,
+                        df.format(x1_val),
+                        df.format(x2_val),
+                        df.format(f1_val),
+                        df.format(f2_val),
+                        ef.format(error1),
+                        ef.format(error2)
+                });
+
+                int lastRow = systemTableModel.getRowCount() - 1;
+                if (lastRow >= 0) {
+                    systemIterationsTable.scrollRectToVisible(
+                            systemIterationsTable.getCellRect(lastRow, 0, true));
+                }
+            });
+        });
+        return method;
+    }
+
     @Override
     public void onIteration(int iteration, double x, double fx, double error) {
         SwingUtilities.invokeLater(() -> {
@@ -473,20 +487,12 @@ public class MainFrame extends JFrame implements IterationCallback {
             double epsilon = Double.parseDouble(epsilonField.getText().trim().replace(",", "."));
             int methodIndex = methodCombo.getSelectedIndex();
 
-            MethodsOfSolving method;
-            switch (methodIndex) {
-                case 0:
-                    method = new ChordMethod(epsilon);
-                    break;
-                case 1:
-                    method = new NewtonMethod(epsilon);
-                    break;
-                case 2:
-                    method = new SimpleIterationMethod(epsilon);
-                    break;
-                default:
-                    method = new ChordMethod(epsilon);
-            }
+            MethodsOfSolving method = switch (methodIndex) {
+                case 0 -> new ChordMethod(epsilon);
+                case 1 -> new NewtonMethod(epsilon);
+                case 2 -> new SimpleIterationMethod(epsilon);
+                default -> new ChordMethod(epsilon);
+            };
 
             Result result = method.solve(eq, a, b);
 
@@ -569,11 +575,11 @@ public class MainFrame extends JFrame implements IterationCallback {
             NewtonSystemMethod method = new NewtonSystemMethod(epsilon);
             SystemResult result = method.solve(system, x1, x2);
 
-            XYSeries series1 = new XYSeries("f₁(x,y)=0");
-            XYSeries series2 = new XYSeries("f₂(x,y)=0");
+            XYSeries series1 = new XYSeries("f1(x,y)=0");
+            XYSeries series2 = new XYSeries("f2(x,y)=0");
             XYSeries rootSeries = new XYSeries("Начальное приближение");
 
-            int points = 200;
+            int points = 5000;
             double xMin = x1 - 5, xMax = x1 + 5;
             double yMin = x2 - 5, yMax = x2 + 5;
             double xStep = (xMax - xMin) / points;
@@ -742,14 +748,4 @@ public class MainFrame extends JFrame implements IterationCallback {
         JOptionPane.showMessageDialog(this, message, "Ошибка", JOptionPane.ERROR_MESSAGE);
     }
 
-    public static void main(String[] args) {
-        SwingUtilities.invokeLater(() -> {
-            try {
-                UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
-            } catch (Exception e) {
-                e.printStackTrace();
-            }
-            new MainFrame().setVisible(true);
-        });
-    }
 }
