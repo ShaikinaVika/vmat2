@@ -4,16 +4,17 @@ import org.example.algorithm.*;
 import org.example.model.*;
 import org.example.utils.IterationCallback;
 import org.jfree.chart.*;
+import org.jfree.chart.annotations.XYTextAnnotation;
 import org.jfree.chart.plot.PlotOrientation;
 import org.jfree.chart.plot.XYPlot;
 import org.jfree.chart.renderer.xy.XYLineAndShapeRenderer;
 import org.jfree.chart.ui.TextAnchor;
 import org.jfree.data.xy.XYSeries;
 import org.jfree.data.xy.XYSeriesCollection;
-import org.jfree.chart.annotations.XYTextAnnotation;
 
 import javax.swing.*;
 import javax.swing.border.*;
+import javax.swing.filechooser.FileNameExtensionFilter;
 import javax.swing.table.*;
 import java.awt.*;
 import java.awt.geom.Ellipse2D;
@@ -100,6 +101,22 @@ public class MainFrame extends JFrame implements IterationCallback {
         splitPane.setResizeWeight(0.5);
 
         add(splitPane, BorderLayout.CENTER);
+
+        setJMenuBar(createMenuBar());
+    }
+
+    private JMenuBar createMenuBar() {
+        JMenuBar menuBar = new JMenuBar();
+
+        JMenu fileMenu = new JMenu("Файл");
+
+        JMenuItem loadEquationDataItem = new JMenuItem("Загрузить данные для уравнения");
+        loadEquationDataItem.addActionListener(e -> loadEquationFromFile());
+        fileMenu.add(loadEquationDataItem);
+
+        menuBar.add(fileMenu);
+
+        return menuBar;
     }
 
     private JPanel createEquationPanel() {
@@ -321,6 +338,62 @@ public class MainFrame extends JFrame implements IterationCallback {
 
         return panel;
     }
+
+    private void loadEquationFromFile() {
+        JFileChooser fileChooser = new JFileChooser();
+        fileChooser.setDialogTitle("Выберите файл с данными для уравнения");
+        fileChooser.setFileFilter(new FileNameExtensionFilter("Текстовые файлы", "txt"));
+
+        if (fileChooser.showOpenDialog(this) == JFileChooser.APPROVE_OPTION) {
+            File file = fileChooser.getSelectedFile();
+            try (BufferedReader reader = new BufferedReader(new FileReader(file))) {
+                String line;
+                boolean dataLoaded = false;
+
+                while ((line = reader.readLine()) != null) {
+                    line = line.trim();
+                    if (line.isEmpty() || line.startsWith("#") || line.startsWith("//")) {
+                        continue;
+                    }
+
+                    String[] parts = line.split("\\s+");
+                    if (parts.length >= 3) {
+                        try {
+                            double a = Double.parseDouble(parts[0].trim().replace(",", "."));
+                            double b = Double.parseDouble(parts[1].trim().replace(",", "."));
+                            double epsilon = Double.parseDouble(parts[2].trim().replace(",", "."));
+
+                            aField.setText(String.valueOf(a));
+                            bField.setText(String.valueOf(b));
+                            epsilonField.setText(String.valueOf(epsilon));
+
+                            dataLoaded = true;
+                            outputArea.append("Данные загружены из файла: " + file.getName() + "\n");
+                            outputArea.append("a = " + a + ", b = " + b + ", ε = " + epsilon + "\n\n");
+
+                            JOptionPane.showMessageDialog(this,
+                                    "Данные успешно загружены!\n" +
+                                            "a = " + a + "\n" +
+                                            "b = " + b + "\n" +
+                                            "ε = " + epsilon,
+                                    "Загрузка данных", JOptionPane.INFORMATION_MESSAGE);
+                            break;
+                        } catch (NumberFormatException e) {
+                            outputArea.append("Ошибка парсинга строки: " + line + "\n");
+                        }
+                    }
+                }
+
+                if (!dataLoaded) {
+                    showError("Файл не содержит корректных данных. Ожидается формат: a b epsilon");
+                }
+
+            } catch (IOException e) {
+                showError("Ошибка чтения файла: " + e.getMessage());
+            }
+        }
+    }
+
 
     private void solveEquation() {
         try {
@@ -748,4 +821,14 @@ public class MainFrame extends JFrame implements IterationCallback {
         JOptionPane.showMessageDialog(this, message, "Ошибка", JOptionPane.ERROR_MESSAGE);
     }
 
+    public static void main(String[] args) {
+        SwingUtilities.invokeLater(() -> {
+            try {
+                UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+            new MainFrame().setVisible(true);
+        });
+    }
 }
