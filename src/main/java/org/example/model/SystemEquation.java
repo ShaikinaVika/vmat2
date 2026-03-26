@@ -22,4 +22,8 @@ public class SystemEquation {
     public BiFunction<Double, Double, Double> getFunc1() { return f1; }
     public BiFunction<Double, Double, Double> getFunc2() { return f2; }
 
+    public String toString() {
+        return name;
+    }
+
 }

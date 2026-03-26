@@ -16,8 +16,8 @@ import java.io.*;
 public class EquationSolver {
     private static boolean flag = true;
     private List<Equation> equations;
-    private final Scanner scanner = new Scanner(System.in);
-    private final Validator validator = new Validator(scanner);
+    private static final Scanner scanner = new Scanner(System.in);
+    private static final Validator validator = new Validator(scanner);
     private double epsilon;
     private double a, b;
     private MethodsOfSolving method;
@@ -78,16 +78,18 @@ public class EquationSolver {
 
         outputResults(result, selectedEquation);
 
-        SwingUtilities.invokeLater(() -> {
-            InteractivePlotter.plotFunction(
-                    selectedEquation.getName(),
-                    "x",
-                    "y",
-                    selectedEquation.getFunc(),
-                    a, b,
-                    result.root
-            );
-        });
+        if (result.success) {
+            SwingUtilities.invokeLater(() -> {
+                InteractivePlotter.plotFunction(
+                        selectedEquation.getName(),
+                        "x",
+                        "y",
+                        selectedEquation.getFunc(),
+                        a, b,
+                        result.root
+                );
+            });
+        }
     }
 
     private boolean selectInputSource() {
@@ -234,6 +236,10 @@ public class EquationSolver {
         EquationSolver solver = new EquationSolver();
         while (flag) {
             solver.run();
+            System.out.print("\nПродолжить? (1-да, 2-нет) :");
+            if (validator.getIntInput(1, 2) == 2) {
+                System.exit(0);
+            }
         }
     }
 }

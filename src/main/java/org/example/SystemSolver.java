@@ -9,10 +9,9 @@ import java.util.*;
 import java.io.*;
 
 public class SystemSolver {
-    private static boolean flag = true;
     private List<SystemEquation> systems;
-    private final Scanner scanner = new Scanner(System.in);
-    private Validator validator = new Validator(scanner);
+    private static final Scanner scanner = new Scanner(System.in);
+    private static final Validator validator = new Validator(scanner);
     private double epsilon;
     private double x1_0, x2_0;
 
@@ -66,8 +65,6 @@ public class SystemSolver {
         epsilon = validator.getDoubleInput(1e-15, 1.0);
 
         NewtonSystemMethod method = new NewtonSystemMethod(epsilon);
-
-        System.out.println("\nРешение системы...");
         SystemResult result = method.solve(selectedSystem, x1_0, x2_0);
 
         System.out.println("\nРЕЗУЛЬТАТЫ");
@@ -126,7 +123,6 @@ public class SystemSolver {
         double f1 = system.f1(result.x1, result.x2);
         double f2 = system.f2(result.x1, result.x2);
 
-        System.out.println("Подстановка найденного решения в исходную систему:");
         System.out.println(String.format("f1(% .8f, % .8f) = % .2e", result.x1, result.x2, f1));
         System.out.println(String.format("f2(% .8f, % .8f) = % .2e", result.x1, result.x2, f2));
 
@@ -169,8 +165,14 @@ public class SystemSolver {
 
     public static void main(String[] args) {
         SystemSolver solver = new SystemSolver();
+        boolean flag = true;
         while (flag) {
             solver.run();
+            System.out.print("\nПродолжить? (1-да, 2-нет) :");
+            if (validator.getIntInput(1, 2) == 2) {
+                flag = false;
+            }
+
         }
     }
 }

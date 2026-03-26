@@ -33,8 +33,6 @@ public class SystemResult {
         sb.append("Решение системы:\n");
         sb.append(String.format("x1 = %.8f\n", x1));
         sb.append(String.format("x2 = %.8f\n", x2));
-        sb.append(String.format("f1(x1,x2) = %.2e\n", f1));
-        sb.append(String.format("f2(x1,x2) = %.2e\n", f2));
         sb.append(String.format("Количество итераций: %d\n", iterations));
         sb.append("Вектор погрешностей по итерациям:\n");
 

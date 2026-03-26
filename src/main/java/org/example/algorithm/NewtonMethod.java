@@ -2,10 +2,17 @@ package org.example.algorithm;
 
 import org.example.model.Equation;
 import org.example.model.Result;
+import org.example.utils.IterationCallback;
 
 public class NewtonMethod extends MethodsOfSolving {
     public NewtonMethod(double epsilon) {
         super(epsilon);
+    }
+
+    private IterationCallback callback;
+
+    public void setCallback(IterationCallback callback) {
+        this.callback = callback;
     }
 
     @Override
@@ -27,6 +34,10 @@ public class NewtonMethod extends MethodsOfSolving {
             }
 
             double x1 = x0 - fx / dfx;
+
+            if (callback != null) {
+                callback.onIteration(iterations, x1, fx, Math.abs(x1 - x0));
+            }
 
             if (checkConvergence(x1, x0)) {
                 return new Result(x1, eq.f(x1), iterations, true, "");

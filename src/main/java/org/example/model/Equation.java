@@ -18,4 +18,9 @@ public class Equation {
     public double df(double x) { return derivative.apply(x); }
     public String getName() { return name; }
     public Function<Double, Double> getFunc() { return func; }
+
+    @Override
+    public String toString() {
+        return name;
+    }
 }

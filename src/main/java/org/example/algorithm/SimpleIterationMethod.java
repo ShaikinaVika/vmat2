@@ -2,11 +2,18 @@ package org.example.algorithm;
 
 import org.example.model.Equation;
 import org.example.model.Result;
+import org.example.utils.IterationCallback;
 
 public class SimpleIterationMethod extends MethodsOfSolving {
 
     public SimpleIterationMethod(double epsilon) {
         super(epsilon);
+    }
+
+    private IterationCallback callback;
+
+    public void setCallback(IterationCallback callback) {
+        this.callback = callback;
     }
 
     @Override
@@ -15,6 +22,7 @@ public class SimpleIterationMethod extends MethodsOfSolving {
             return new Result(0, 0, 0, false,
                     "Не выполняется достаточное условие сходимости метода простой итерации на заданном интервале.");
         }
+
 
         double lambda = calculateLambda(eq, a, b);
         double x0 = (a + b) / 2;
@@ -25,6 +33,10 @@ public class SimpleIterationMethod extends MethodsOfSolving {
             iterations++;
 
             double x1 = x0 - lambda * eq.f(x0);
+
+            if (callback != null) {
+                callback.onIteration(iterations, x1, eq.f(x1), Math.abs(x1 - x0));
+            }
 
             if (checkConvergence(x1, x0)) {
                 return new Result(x1, eq.f(x1), iterations, true,

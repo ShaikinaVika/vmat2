@@ -2,10 +2,17 @@ package org.example.algorithm;
 
 import org.example.model.Equation;
 import org.example.model.Result;
+import org.example.utils.IterationCallback;
 
 public class ChordMethod extends MethodsOfSolving {
     public ChordMethod(double epsilon) {
         super(epsilon);
+    }
+
+    private IterationCallback callback;
+
+    public void setCallback(IterationCallback callback) {
+        this.callback = callback;
     }
 
     @Override
@@ -32,11 +39,17 @@ public class ChordMethod extends MethodsOfSolving {
             xCurr = a - fa * (b - a) / (fb - fa);
             double fCurr = eq.f(xCurr);
 
+            if (callback != null) {
+                callback.onIteration(iterations, xCurr, fCurr, Math.abs(xCurr - xPrev));
+            }
+
+
             if (fa * fCurr > 0) {
                 a = xCurr;
             } else {
                 b = xCurr;
             }
+
 
             if (checkConvergence(xCurr, xPrev)) {
                 return new Result(xCurr, fCurr, iterations, true, "");
