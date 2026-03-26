@@ -7,13 +7,16 @@ import org.jfree.chart.*;
 import org.jfree.chart.plot.PlotOrientation;
 import org.jfree.chart.plot.XYPlot;
 import org.jfree.chart.renderer.xy.XYLineAndShapeRenderer;
+import org.jfree.chart.ui.TextAnchor;
 import org.jfree.data.xy.XYSeries;
 import org.jfree.data.xy.XYSeriesCollection;
+import org.jfree.chart.annotations.XYTextAnnotation;
 
 import javax.swing.*;
 import javax.swing.border.*;
 import javax.swing.table.*;
 import java.awt.*;
+import java.awt.geom.Ellipse2D;
 import java.io.*;
 import java.text.DecimalFormat;
 import java.util.*;
@@ -305,14 +308,6 @@ public class MainFrame extends JFrame implements IterationCallback {
         clearBtn.addActionListener(e -> outputArea.setText(""));
         toolBar.add(clearBtn);
 
-        JButton copyBtn = new JButton("Копировать");
-        copyBtn.addActionListener(e -> {
-            outputArea.selectAll();
-            outputArea.copy();
-            JOptionPane.showMessageDialog(this, "Скопировано в буфер обмена");
-        });
-        toolBar.add(copyBtn);
-
         panel.add(toolBar, BorderLayout.NORTH);
 
         return panel;
@@ -323,9 +318,9 @@ public class MainFrame extends JFrame implements IterationCallback {
             tableModel.setRowCount(0);
 
             Equation eq = (Equation) equationCombo.getSelectedItem();
-            double a = Double.parseDouble(aField.getText().trim());
-            double b = Double.parseDouble(bField.getText().trim());
-            double epsilon = Double.parseDouble(epsilonField.getText().trim());
+            double a = Double.parseDouble(aField.getText().trim().replace(",", "."));
+            double b = Double.parseDouble(bField.getText().trim().replace(",", "."));
+            double epsilon = Double.parseDouble(epsilonField.getText().trim().replace(",", "."));
             int methodIndex = methodCombo.getSelectedIndex();
 
             if (a >= b) {
@@ -337,7 +332,7 @@ public class MainFrame extends JFrame implements IterationCallback {
             switch (methodIndex) {
                 case 0:
                     ChordMethod chordMethod = new ChordMethod(epsilon);
-                    chordMethod.setCallback((IterationCallback) this);
+                    chordMethod.setCallback(this);
                     method = chordMethod;
                     break;
                 case 1:
@@ -473,8 +468,27 @@ public class MainFrame extends JFrame implements IterationCallback {
     private void plotEquation() {
         try {
             Equation eq = (Equation) equationCombo.getSelectedItem();
-            double a = Double.parseDouble(aField.getText().trim());
-            double b = Double.parseDouble(bField.getText().trim());
+            double a = Double.parseDouble(aField.getText().trim().replace(",", "."));
+            double b = Double.parseDouble(bField.getText().trim().replace(",", "."));
+            double epsilon = Double.parseDouble(epsilonField.getText().trim().replace(",", "."));
+            int methodIndex = methodCombo.getSelectedIndex();
+
+            MethodsOfSolving method;
+            switch (methodIndex) {
+                case 0:
+                    method = new ChordMethod(epsilon);
+                    break;
+                case 1:
+                    method = new NewtonMethod(epsilon);
+                    break;
+                case 2:
+                    method = new SimpleIterationMethod(epsilon);
+                    break;
+                default:
+                    method = new ChordMethod(epsilon);
+            }
+
+            Result result = method.solve(eq, a, b);
 
             XYSeries series = new XYSeries("f(x)");
             int points = 1000;
@@ -496,6 +510,12 @@ public class MainFrame extends JFrame implements IterationCallback {
             dataset.addSeries(series);
             dataset.addSeries(zeroSeries);
 
+            if (result.success) {
+                XYSeries rootSeries = new XYSeries("Найденный корень");
+                rootSeries.add(result.root, eq.f(result.root));
+                dataset.addSeries(rootSeries);
+            }
+
             JFreeChart chart = ChartFactory.createXYLineChart(
                     "График функции: " + eq.getName(),
                     "x", "y", dataset,
@@ -504,12 +524,32 @@ public class MainFrame extends JFrame implements IterationCallback {
 
             XYPlot plot = chart.getXYPlot();
             XYLineAndShapeRenderer renderer = new XYLineAndShapeRenderer();
+
             renderer.setSeriesPaint(0, Color.BLUE);
-            renderer.setSeriesPaint(1, Color.RED);
             renderer.setSeriesShapesVisible(0, false);
+
+            renderer.setSeriesPaint(1, Color.RED);
             renderer.setSeriesShapesVisible(1, false);
             renderer.setSeriesStroke(1, new BasicStroke(1.0f, BasicStroke.CAP_BUTT,
                     BasicStroke.JOIN_BEVEL, 0, new float[]{5, 5}, 0));
+
+            if (result.success) {
+                renderer.setSeriesPaint(2, Color.GREEN);
+                renderer.setSeriesShapesVisible(2, true);
+                renderer.setSeriesShape(2, new Ellipse2D.Double(-5, -5, 10, 10));
+                renderer.setSeriesOutlinePaint(2, Color.BLACK);
+                renderer.setSeriesOutlineStroke(2, new BasicStroke(1.5f));
+
+                XYTextAnnotation annotation = new XYTextAnnotation(
+                        String.format("Корень: %.6f", result.root),
+                        result.root, eq.f(result.root) + 0.5);
+                annotation.setFont(new Font("SansSerif", Font.BOLD, 12));
+                annotation.setBackgroundPaint(new Color(255, 255, 200, 200));
+                annotation.setPaint(Color.BLACK);
+                annotation.setTextAnchor(TextAnchor.BOTTOM_CENTER);
+                plot.addAnnotation(annotation);
+            }
+
             plot.setRenderer(renderer);
 
             showChart(chart, "График функции");
@@ -522,8 +562,12 @@ public class MainFrame extends JFrame implements IterationCallback {
     private void plotSystem() {
         try {
             SystemEquation system = (SystemEquation) systemCombo.getSelectedItem();
-            double x1 = Double.parseDouble(x1Field.getText().trim());
-            double x2 = Double.parseDouble(x2Field.getText().trim());
+            double x1 = Double.parseDouble(x1Field.getText().trim().replace(",", "."));
+            double x2 = Double.parseDouble(x2Field.getText().trim().replace(",", "."));
+            double epsilon = Double.parseDouble(sysEpsilonField.getText().trim());
+
+            NewtonSystemMethod method = new NewtonSystemMethod(epsilon);
+            SystemResult result = method.solve(system, x1, x2);
 
             XYSeries series1 = new XYSeries("f₁(x,y)=0");
             XYSeries series2 = new XYSeries("f₂(x,y)=0");
@@ -534,7 +578,7 @@ public class MainFrame extends JFrame implements IterationCallback {
             double yMin = x2 - 5, yMax = x2 + 5;
             double xStep = (xMax - xMin) / points;
             double yStep = (yMax - yMin) / points;
-            double epsilon = 0.01;
+            double tolerance = 0.01;
 
             for (int i = 0; i <= points; i++) {
                 double x = xMin + i * xStep;
@@ -544,10 +588,10 @@ public class MainFrame extends JFrame implements IterationCallback {
                     double val1 = system.f1(x, y);
                     double val2 = system.f2(x, y);
 
-                    if (Math.abs(val1) < epsilon) {
+                    if (Math.abs(val1) < tolerance) {
                         series1.add(x, y);
                     }
-                    if (Math.abs(val2) < epsilon) {
+                    if (Math.abs(val2) < tolerance) {
                         series2.add(x, y);
                     }
                 }
@@ -560,6 +604,12 @@ public class MainFrame extends JFrame implements IterationCallback {
             dataset.addSeries(series2);
             dataset.addSeries(rootSeries);
 
+            if (result.success) {
+                XYSeries solutionSeries = new XYSeries("Найденное решение");
+                solutionSeries.add(result.x1, result.x2);
+                dataset.addSeries(solutionSeries);
+            }
+
             JFreeChart chart = ChartFactory.createScatterPlot(
                     "График системы: " + system.getName(),
                     "x", "y", dataset,
@@ -568,10 +618,34 @@ public class MainFrame extends JFrame implements IterationCallback {
 
             XYPlot plot = chart.getXYPlot();
             XYLineAndShapeRenderer renderer = new XYLineAndShapeRenderer(false, true);
+
             renderer.setSeriesPaint(0, new Color(0, 0, 255, 100));
+            renderer.setSeriesShape(0, new Ellipse2D.Double(-2, -2, 4, 4));
+
             renderer.setSeriesPaint(1, new Color(255, 0, 0, 100));
+            renderer.setSeriesShape(1, new Ellipse2D.Double(-2, -2, 4, 4));
+
             renderer.setSeriesPaint(2, Color.GREEN);
-            renderer.setSeriesShape(2, new java.awt.geom.Ellipse2D.Double(-6, -6, 12, 12));
+            renderer.setSeriesShape(2, new Ellipse2D.Double(-6, -6, 12, 12));
+            renderer.setSeriesOutlinePaint(2, Color.BLACK);
+            renderer.setSeriesOutlineStroke(2, new BasicStroke(1.5f));
+
+            if (result.success) {
+                renderer.setSeriesPaint(3, Color.MAGENTA);
+                renderer.setSeriesShape(3, new Ellipse2D.Double(-8, -8, 16, 16));
+                renderer.setSeriesOutlinePaint(3, Color.BLACK);
+                renderer.setSeriesOutlineStroke(3, new BasicStroke(2.0f));
+
+                XYTextAnnotation annotation = new XYTextAnnotation(
+                        String.format("Решение\n(%.4f, %.4f)", result.x1, result.x2),
+                        result.x1 + 0.2, result.x2 + 0.2);
+                annotation.setFont(new Font("SansSerif", Font.BOLD, 11));
+                annotation.setBackgroundPaint(new Color(255, 255, 200, 200));
+                annotation.setPaint(Color.BLACK);
+                annotation.setTextAnchor(TextAnchor.BOTTOM_LEFT);
+                plot.addAnnotation(annotation);
+            }
+
             plot.setRenderer(renderer);
 
             showChart(chart, "График системы уравнений");
@@ -628,7 +702,7 @@ public class MainFrame extends JFrame implements IterationCallback {
                 writer.println(outputArea.getText());
 
                 if (systemTableModel.getRowCount() > 0) {
-                    writer.println("\n\n=== ХОД ВЫЧИСЛЕНИЙ ===");
+                    writer.println("\n\nХОД ВЫЧИСЛЕНИЙ");
                     writer.println(String.format("%-10s %-15s %-15s %-15s %-15s %-12s %-12s",
                             "Итерация", "x₁", "x₂", "f₁(x₁,x₂)", "f₂(x₁,x₂)", "|Δx₁|", "|Δx₂|"));
                     writer.println("-".repeat(100));

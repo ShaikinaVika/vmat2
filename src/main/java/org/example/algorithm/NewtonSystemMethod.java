@@ -11,7 +11,7 @@ import java.util.List;
 public class NewtonSystemMethod {
     private final double epsilon;
     private SystemIterationCallback callback;
-    private List<double[]> errors; // Сохраняем ошибки для результата
+    private List<double[]> errors;
 
     public NewtonSystemMethod(double epsilon) {
         this.epsilon = epsilon;
@@ -52,7 +52,6 @@ public class NewtonSystemMethod {
             double error2 = Math.abs(delta[1]);
             errorsList.add(new double[]{error1, error2});
 
-            // Вызов колбэка для отображения итерации
             if (callback != null) {
                 callback.onIteration(iterations + 1, x1, x2, f1, f2, error1, error2);
             }
